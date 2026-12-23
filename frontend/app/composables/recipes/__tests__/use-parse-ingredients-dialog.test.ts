@@ -1,10 +1,12 @@
 import { mount } from "@vue/test-utils";
+import type { MaybeRefOrGetter } from "vue";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { NoUndefinedField } from "~/lib/api/types/non-generated";
 import type { ParsedIngredient, RecipeIngredient } from "~/lib/api/types/recipe";
 import { uuid4 } from "../../use-utils";
 import { ParseStep, useParseIngredientsDialog } from "../use-parse-ingredients-dialog";
 import type { Parser } from "~/lib/api/user/recipes/recipe";
+import { makeRecipe } from "~/tests/factories";
 import { i18n } from "~/tests/setup";
 
 (global as any).uuid4 = uuid4;
@@ -76,7 +78,7 @@ vi.mock("~/composables/store", async (importOriginal) => {
   };
 });
 
-const wrapper = (ingredients: NoUndefinedField<RecipeIngredient>[] = [{}, { referencedRecipe: {} }] as NoUndefinedField<RecipeIngredient>[]) => {
+const wrapper = (ingredients: MaybeRefOrGetter<NoUndefinedField<RecipeIngredient>[]> = [{}, { referencedRecipe: {} }] as NoUndefinedField<RecipeIngredient>[]) => {
   const TestComponent = defineComponent({
     template: "<div />",
     props: {},
@@ -182,7 +184,7 @@ describe("useParseIngredientsDialog", () => {
         confidence: { average: 0.99 },
       }, {
         ingredient: {
-          referencedRecipe: {},
+          referencedRecipe: makeRecipe(),
         },
         confidence: { average: 0.5 },
       }, {
@@ -382,7 +384,7 @@ describe("useParseIngredientsDialog", () => {
       confidence: { average: 0.99 },
     }, {
       ingredient: {
-        referencedRecipe: {},
+        referencedRecipe: makeRecipe(),
       },
       confidence: { average: 0.5 },
     }, {
@@ -418,6 +420,22 @@ describe("useParseIngredientsDialog", () => {
       expect(state.step).toBe(ParseStep.INFO);
       expect(state.loadingCount).toBe(0);
       expect(mockParseIngredients).toHaveBeenCalledOnce();
+    });
+    test("keeps each ingredient's reference id and section title", async () => {
+      mockParseIngredients.mockResolvedValueOnce({
+        data: [
+          { input: "1 cup flour", confidence: {}, ingredient: { referenceId: "parser-id-1" } },
+          { input: "2 eggs", confidence: {}, ingredient: { referenceId: "parser-id-2" } },
+        ],
+      });
+      const wrapped = wrapper([
+        { note: "1 cup flour", title: "Dough", referenceId: "original-id-1" },
+        { note: "2 eggs", referenceId: "original-id-2" },
+      ] as NoUndefinedField<RecipeIngredient>[]);
+      await wrapped.vm.parseIngredients();
+      const parsed = wrapped.vm.parsedIngs.map(ing => ing.ingredient);
+      expect(parsed.map(ing => ing.referenceId)).toEqual(["original-id-1", "original-id-2"]);
+      expect(parsed.map(ing => ing.title)).toEqual(["Dough", ""]);
     });
     test("doesn't parse from an empty list", async () => {
       const wrapped = wrapper([]);
@@ -456,6 +474,18 @@ describe("useParseIngredientsDialog", () => {
       expect(state.step).toBe(ParseStep.INFO);
       expect(state.loadingCount).toBe(0);
       expect(mockError).toHaveBeenCalled();
+    });
+    test("parses the current ingredients after the list is replaced", async () => {
+      mockParseIngredients.mockResolvedValueOnce({ data: [] });
+      let recipeIngredients = [{ note: "1 cup flour" }] as NoUndefinedField<RecipeIngredient>[];
+      const wrapped = wrapper(() => recipeIngredients);
+
+      // The recipe page replaces the whole array (e.g. after saving), rather than mutating it
+      recipeIngredients = [{ note: "3 eggs" }, { note: "1 cup milk" }] as NoUndefinedField<RecipeIngredient>[];
+
+      await wrapped.vm.parseIngredients();
+      expect(mockParseIngredients).toHaveBeenCalledOnce();
+      expect(mockParseIngredients.mock.calls[0]![1]).toHaveLength(2);
     });
   });
   describe("create and alias food and unit", () => {
@@ -570,6 +600,25 @@ describe("useParseIngredientsDialog", () => {
       expect(updateUnit).toHaveBeenCalled();
       expect(wrapped.vm.currentIng?.ingredient.unit?.name).toBe("uwunit");
     });
+    test("addMissingUnitAsAlias resolves later ingredients with the same unit", async () => {
+      const wrapped = wrapper();
+      const { addMissingUnitAsAlias, nextIngredient, setCurrentUnit, setCurrentIng, setParsedIngs } = wrapped.vm;
+      setCurrentIng({
+        ingredient: {
+          unit: { name: "2uwunit", id: "unit_id_2" },
+        },
+      });
+      setCurrentUnit("alias");
+      await addMissingUnitAsAlias();
+      setParsedIngs([{
+        ingredient: {
+          unit: { name: "Alias" },
+        },
+      }]);
+      nextIngredient();
+      expect(wrapped.vm.currentIng?.ingredient.unit?.id).toBe("unit_id");
+      expect(wrapped.vm.currentMissingUnit).toBe("");
+    });
     test("addMissingUnitAsAlias skips if there's no alias to add", async () => {
       const wrapped = wrapper();
       const { addMissingUnitAsAlias, setCurrentIng } = wrapped.vm;
@@ -590,6 +639,18 @@ describe("useParseIngredientsDialog", () => {
         },
       });
       setCurrentUnit("uwunit");
+      await addMissingUnitAsAlias();
+      expect(updateUnit).not.toHaveBeenCalled();
+    });
+    test("addMissingUnitAsAlias ignores case when checking for the alias", async () => {
+      const wrapped = wrapper();
+      const { addMissingUnitAsAlias, setCurrentUnit, setCurrentIng } = wrapped.vm;
+      setCurrentIng({
+        ingredient: {
+          unit: { name: "2uwunit", id: "unit_id_2", aliases: [{ name: "uwunit" }] },
+        },
+      });
+      setCurrentUnit("UwUnit");
       await addMissingUnitAsAlias();
       expect(updateUnit).not.toHaveBeenCalled();
     });
@@ -620,6 +681,25 @@ describe("useParseIngredientsDialog", () => {
       expect(updateFood).toHaveBeenCalled();
       expect(wrapped.vm.currentIng?.ingredient.food?.name).toBe("fuwud");
     });
+    test("addMissingFoodAsAlias resolves later ingredients with the same food", async () => {
+      const wrapped = wrapper();
+      const { addMissingFoodAsAlias, nextIngredient, setCurrentFood, setCurrentIng, setParsedIngs } = wrapped.vm;
+      setCurrentIng({
+        ingredient: {
+          food: { name: "f2uwud", id: "food_id_2" },
+        },
+      });
+      setCurrentFood("alias");
+      await addMissingFoodAsAlias();
+      setParsedIngs([{
+        ingredient: {
+          food: { name: "Alias" },
+        },
+      }]);
+      nextIngredient();
+      expect(wrapped.vm.currentIng?.ingredient.food?.id).toBe("food_id");
+      expect(wrapped.vm.currentMissingFood).toBe("");
+    });
     test("addMissingFoodAsAlias skips if there's no alias to add", async () => {
       const wrapped = wrapper();
       const { addMissingFoodAsAlias, setCurrentIng } = wrapped.vm;
@@ -640,6 +720,18 @@ describe("useParseIngredientsDialog", () => {
         },
       });
       setCurrentFood("fuwud");
+      await addMissingFoodAsAlias();
+      expect(updateFood).not.toHaveBeenCalled();
+    });
+    test("addMissingFoodAsAlias ignores case when checking for the alias", async () => {
+      const wrapped = wrapper();
+      const { addMissingFoodAsAlias, setCurrentFood, setCurrentIng } = wrapped.vm;
+      setCurrentIng({
+        ingredient: {
+          food: { name: "f2uwud", id: "food_id_2", aliases: [{ name: "fuwud" }] },
+        },
+      });
+      setCurrentFood("FuWud");
       await addMissingFoodAsAlias();
       expect(updateFood).not.toHaveBeenCalled();
     });

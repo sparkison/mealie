@@ -84,7 +84,7 @@
               :color="day.endDate ? 'transparent' : undefined"
             >
               <SpinTransition>
-                <div v-for="section in day.sections" :key="section.title">
+                <div v-for="section in day.sections" :key="section.meals[0].id">
                   <div class="py-2 d-flex flex-column">
                     <p class="text-overline my-0">
                       {{ section.title }}
@@ -98,15 +98,15 @@
                         class="mb-2"
                       >
                         <RecipeCardMobile
-                          :recipe-id="mealplan.recipe ? mealplan.recipe.id! : ''"
+                          :recipe-id="mealplan.recipe ? mealplan.recipe.id : ''"
                           :scale="mealplan.recipeScale ?? 1"
                           :meal-plan-id="mealplan.id"
                           :rating="mealplan.recipe ? mealplan.recipe.rating! : 0"
-                          :slug="mealplan.recipe ? mealplan.recipe.slug! : mealplan.title!"
+                          :slug="mealplan.recipe ? mealplan.recipe.slug : mealplan.title!"
                           :description="mealplan.recipe ? mealplan.recipe.description! : mealplan.text!"
-                          :name="mealplan.recipe ? mealplan.recipe.name! : mealplan.title!"
+                          :name="mealplan.recipe ? mealplan.recipe.name : mealplan.title!"
                           :image="mealplan.recipe ? mealplan.recipe.image! : undefined"
-                          :tags="mealplan.recipe ? mealplan.recipe.tags! : []"
+                          :tags="mealplan.recipe ? mealplan.recipe.tags : []"
                           :context-menu-leading-items="[
                             {
                               title: $t('meal-plan.remove-from-plan'),
@@ -165,7 +165,7 @@ import NamedPlanScaleControl from "~/components/Domain/Household/NamedPlanScaleC
 import MealPlanScaleControl from "~/components/Domain/Mealplan/MealPlanScaleControl.vue";
 import RecipeCardMobile from "~/components/Domain/Recipe/RecipeCardMobile.vue";
 import type { MealsByDate } from "~/composables/use-group-mealplan";
-import type { ReadNamedPlanEntry, ReadPlanEntry } from "~/lib/api/types/meal-plan";
+import type { PlanEntryOut, ReadNamedPlanEntry } from "~/lib/api/types/meal-plan";
 
 const props = defineProps<{
   mealplans: MealsByDate[];
@@ -191,11 +191,11 @@ const namedPlanSections = computed(() => {
 
 const dialog = reactive({
   open: false,
-  entry: null as ReadPlanEntry | null,
+  entry: null as PlanEntryOut | null,
   date: null as Date | null,
 });
 
-function editMeal(mealplan: ReadPlanEntry) {
+function editMeal(mealplan: PlanEntryOut) {
   if (!mealplan.entryType) return;
 
   dialog.entry = mealplan;
@@ -204,7 +204,7 @@ function editMeal(mealplan: ReadPlanEntry) {
 }
 
 /** Moves a week entry onto today, so it's treated like any other meal made today */
-function cookToday(mealplan: ReadPlanEntry) {
+function cookToday(mealplan: PlanEntryOut) {
   props.actions.updateOne({ ...mealplan, date: format(new Date(), "yyyy-MM-dd"), endDate: null });
 }
 </script>

@@ -24,8 +24,9 @@
               <v-icon size="x-small" class="mr-1">
                 {{ $globals.icons.edit }}
               </v-icon>
-              <!-- eslint-disable-next-line vue/no-v-html -->
-              <span class="text-caption" v-html="yieldDisplay" />
+              <span class="text-caption">
+                <SafeInlineHtml :html="yieldDisplay" />
+              </span>
             </v-card>
           </template>
           <span>{{ $t("recipe.edit-scale") }}</span>

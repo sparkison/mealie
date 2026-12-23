@@ -11,7 +11,7 @@ from mealie.routes._base.mixins import HttpRepo
 from mealie.routes._base.permissions import not_found
 from mealie.routes._base.routers import UserAPIRouter
 from mealie.schema import mapper
-from mealie.schema.meal_plan.new_meal import PlanEntryType, ReadPlanEntry, SavePlanEntry
+from mealie.schema.meal_plan.new_meal import PlanEntryOut, PlanEntrySave, PlanEntryType
 from mealie.schema.meal_plan.plan_named import (
     AddRandomNamedPlanEntry,
     ApplyNamedPlanPayload,
@@ -147,7 +147,7 @@ class NamedMealPlansController(BaseCrudController):
     # ================================================================
     # Apply to week
 
-    @router.post("/{item_id}/apply", response_model=list[ReadPlanEntry], status_code=201)
+    @router.post("/{item_id}/apply", response_model=list[PlanEntryOut], status_code=201)
     def apply_to_week(self, item_id: UUID4, data: ApplyNamedPlanPayload):
         """
         Copy all entries in the named plan to consecutive dates starting at start_date,
@@ -157,11 +157,11 @@ class NamedMealPlansController(BaseCrudController):
         if not entries:
             raise HTTPException(status_code=400, detail=ErrorResponse.respond("Plan has no entries"))
 
-        created: list[ReadPlanEntry] = []
+        created: list[PlanEntryOut] = []
         for i, entry in enumerate(entries):
             new_date = data.start_date + timedelta(days=i)
             new_entry = self.repos.meals.create(
-                SavePlanEntry(
+                PlanEntrySave(
                     date=new_date,
                     entry_type=entry.entry_type or PlanEntryType.dinner,
                     title=entry.title or "",
