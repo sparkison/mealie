@@ -50,6 +50,7 @@
 
             <!-- the dates are part of the label, so they stay with the switch instead of floating above the next field -->
             <v-switch
+              v-if="showWeekOption"
               v-model="isWeekEntry"
               color="primary"
               hide-details
@@ -159,12 +160,13 @@ import RecipeScaleEditButton from "~/components/Domain/Recipe/RecipeScaleEditBut
 import RecipeSelector from "~/components/Domain/Recipe/RecipeSelector.vue";
 import { useMealPlanEntryDates, usePlanTypeOptions } from "~/composables/use-group-mealplan";
 import { buildRuleQueryFilter, useMealplanRules } from "~/composables/use-mealplan-rules";
+import { useUserMealPlanPreferences } from "~/composables/use-users/preferences";
 import { validators } from "~/composables/use-validators";
-import type { CreateNamedPlanEntry, CreatePlanEntry, PlanEntryType, ReadNamedPlanEntry, ReadPlanEntry, UpdatePlanEntry } from "~/lib/api/types/meal-plan";
+import type { CreateNamedPlanEntry, PlanEntryCreate, PlanEntryOut, PlanEntryType, PlanEntryUpdate, ReadNamedPlanEntry } from "~/lib/api/types/meal-plan";
 import type { RecipeSummary } from "~/lib/api/types/recipe";
 
 interface Props {
-  entry?: ReadPlanEntry | ReadNamedPlanEntry | null;
+  entry?: PlanEntryOut | ReadNamedPlanEntry | null;
   date?: Date | null;
   /** Edit an entry of a named (custom) plan: no date, and saves via `saveNamed` */
   namedPlan?: boolean;
@@ -179,8 +181,8 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const emit = defineEmits<{
-  create: [payload: CreatePlanEntry];
-  update: [payload: UpdatePlanEntry];
+  create: [payload: PlanEntryCreate];
+  update: [payload: PlanEntryUpdate];
   saveNamed: [payload: CreateNamedPlanEntry, entryId: string | null];
 }>();
 
@@ -202,6 +204,9 @@ const text = ref("");
 const ignoreRules = ref(false);
 
 const isRecipe = computed(() => entryMode.value === "recipe");
+
+const mealPlanPreferences = useUserMealPlanPreferences();
+const showWeekOption = computed(() => mealPlanPreferences.value.mode === "weeks" || isWeekEntry.value);
 
 // Rules are tied to days of the week, so they don't apply to undated named plans
 const applicableRuleFilter = computed(() => props.namedPlan

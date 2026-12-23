@@ -3,10 +3,9 @@ import type {
   ApplyNamedPlanPayload,
   CreateNamedMealPlan,
   CreateNamedPlanEntry,
-  NamedMealPlanPagination,
   ReadNamedMealPlan,
   ReadNamedPlanEntry,
-  ReadPlanEntry,
+  PlanEntryOut,
 } from "~/lib/api/types/meal-plan";
 
 const prefix = "/api";
@@ -23,12 +22,6 @@ export class NamedMealPlansAPI extends BaseCRUDAPI<
 > {
   baseRoute = routes.namedPlans;
   itemRoute = routes.namedPlanId;
-
-  async getAll(page = 1, perPage = -1, params = {}) {
-    return await this.requests.get<NamedMealPlanPagination>(this.baseRoute, {
-      params: { page, perPage, ...params },
-    });
-  }
 
   async getEntries(namedPlanId: string) {
     return await this.requests.get<ReadNamedPlanEntry[]>(`${this.itemRoute(namedPlanId)}/entries`);
@@ -61,7 +54,7 @@ export class NamedMealPlansAPI extends BaseCRUDAPI<
   }
 
   async applyToWeek(namedPlanId: string, startDate: string) {
-    return await this.requests.post<ReadPlanEntry[]>(
+    return await this.requests.post<PlanEntryOut[]>(
       `${this.itemRoute(namedPlanId)}/apply`,
       { startDate } as ApplyNamedPlanPayload,
     );

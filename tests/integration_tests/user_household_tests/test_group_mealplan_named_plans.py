@@ -3,15 +3,17 @@ from uuid import UUID
 
 from fastapi.testclient import TestClient
 
-from mealie.schema.recipe.recipe import Recipe
+from mealie.schema.recipe.recipe import RecipeDraft, RecipeOut
 from tests.utils.factories import random_string
 from tests.utils.fixture_schemas import TestUser
 
 PLANS = "/api/households/mealplans/named-plans"
 
 
-def create_recipe(user: TestUser) -> Recipe:
-    return user.repos.recipes.create(Recipe(user_id=user.user_id, group_id=UUID(user.group_id), name=random_string()))
+def create_recipe(user: TestUser) -> RecipeOut:
+    return user.repos.recipes.create(
+        RecipeDraft(user_id=user.user_id, group_id=UUID(user.group_id), name=random_string())
+    )
 
 
 def create_plan(api_client: TestClient, user: TestUser) -> dict:
