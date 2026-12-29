@@ -31,6 +31,22 @@ def test_named_plan_routes_are_not_shadowed_by_mealplan_routes(api_client: TestC
     assert plan["id"] in [item["id"] for item in response.json()["items"]]
 
 
+def test_named_plans_can_be_ordered_by_name(api_client: TestClient, unique_user: TestUser):
+    # The planner page always requests the list this way; a 400 here shows up as "all my plans are gone"
+    plans = [create_plan(api_client, unique_user) for _ in range(3)]
+
+    response = api_client.get(
+        PLANS,
+        params={"page": 1, "perPage": -1, "orderBy": "name", "orderDirection": "asc"},
+        headers=unique_user.token,
+    )
+    assert response.status_code == 200
+
+    names = [item["name"] for item in response.json()["items"]]
+    assert {plan["name"] for plan in plans} <= set(names)
+    assert names == sorted(names)
+
+
 def test_crud_named_plan(api_client: TestClient, unique_user: TestUser):
     plan = create_plan(api_client, unique_user)
 

@@ -284,15 +284,18 @@
       <v-btn-toggle
         v-model="viewMode"
         mandatory
-        density="compact"
+        divided
+        variant="outlined"
+        color="primary"
+        density="comfortable"
       >
-        <v-btn value="date" size="small">
+        <v-btn value="date">
           <v-icon start>
             {{ $globals.icons.calendar }}
           </v-icon>
           {{ $t('general.date') }}
         </v-btn>
-        <v-btn value="named-plan" size="small">
+        <v-btn value="named-plan">
           <v-icon start>
             {{ $globals.icons.tags }}
           </v-icon>

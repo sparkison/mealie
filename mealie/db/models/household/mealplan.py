@@ -22,9 +22,9 @@ if TYPE_CHECKING:
 class GroupMealPlanNamedPlan(SqlAlchemyBase, BaseMixins):
     __tablename__ = "group_meal_plan_named_plans"
 
-    id: Mapped[GUID] = mapped_column(GUID, primary_key=True, default=GUID.generate)
-    name: Mapped[str] = mapped_column(String, nullable=False, index=True)
-    group_id: Mapped[GUID] = mapped_column(GUID, ForeignKey("groups.id"), nullable=False, index=True)
+    id: FilterableColumn[GUID] = mapped_column(GUID, primary_key=True, default=GUID.generate)
+    name: FilterableColumn[str] = mapped_column(String, nullable=False, index=True)
+    group_id: FilterableColumn[GUID] = mapped_column(GUID, ForeignKey("groups.id"), nullable=False, index=True)
     entries: Mapped[list[GroupMealPlanNamedPlanEntry]] = orm.relationship(
         "GroupMealPlanNamedPlanEntry",
         back_populates="plan",

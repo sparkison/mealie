@@ -14,7 +14,10 @@
       <v-btn-toggle
         v-model="addMode"
         mandatory
-        density="compact"
+        divided
+        variant="outlined"
+        color="primary"
+        density="comfortable"
         class="mb-4"
         style="width: 100%"
       >
