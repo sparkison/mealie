@@ -25,7 +25,7 @@
           xl="4"
           class="col-borders my-1 d-flex flex-column"
         >
-          <v-card border="primary s-lg opacity-100" class="rounded-sm px-2">
+          <v-card border="primary s-lg opacity-100" class="rounded-sm px-2" style="z-index: 2;">
             <v-container class="px-0 d-flex align-center" height="56px">
               <p class="pl-2">
                 {{ $t('meal-plan.custom-plan') }}
@@ -58,9 +58,10 @@
                 />
                 <div
                   v-if="entry.recipe && onNamedEntryScale"
-                  class="d-flex justify-center pt-1 pb-2"
+                  class="d-flex flex-wrap align-center ga-2 pt-1"
                 >
                   <NamedPlanScaleControl
+                    class="ms-auto flex-shrink-0"
                     :entry="entry"
                     :on-scale-change="(scale: number) => onNamedEntryScale!(entry.id, scale)"
                   />

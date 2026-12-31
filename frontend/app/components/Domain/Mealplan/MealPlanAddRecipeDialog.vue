@@ -17,17 +17,15 @@
         divided
         variant="outlined"
         color="primary"
-        density="comfortable"
-        class="mb-4"
-        style="width: 100%"
+        class="w-100 mb-4"
       >
-        <v-btn value="date" style="flex: 1">
+        <v-btn value="date" class="flex-grow-1">
           <v-icon start>
             {{ $globals.icons.calendar }}
           </v-icon>
           {{ $t('general.date') }}
         </v-btn>
-        <v-btn value="named-plan" style="flex: 1">
+        <v-btn value="named-plan" class="flex-grow-1">
           <v-icon start>
             {{ $globals.icons.tags }}
           </v-icon>
@@ -125,7 +123,7 @@ const namedPlansLoading = ref(false);
 
 async function fetchNamedPlans() {
   namedPlansLoading.value = true;
-  const { data } = await api.namedMealPlans.getAll(1, -1, { orderBy: "name", orderDirection: "asc" });
+  const { data } = await api.namedMealPlans.getAll(1, -1, { orderBy: "created_at", orderDirection: "desc" });
   if (data) namedPlans.value = data.items;
   namedPlansLoading.value = false;
 }

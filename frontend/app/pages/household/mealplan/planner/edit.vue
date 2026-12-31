@@ -32,7 +32,7 @@
           xl="4"
           class="col-borders my-1 d-flex flex-column"
         >
-          <v-card border="primary s-lg opacity-100" class="rounded-sm px-2">
+          <v-card border="primary s-lg opacity-100" class="rounded-sm px-2" style="z-index: 2;">
             <v-container class="px-0 d-flex align-center" height="56px">
               <p class="pl-2">
                 {{ $t('meal-plan.custom-plan') }}
@@ -100,14 +100,13 @@
                   </v-list>
                 </v-menu>
                 <v-chip
-                  v-if="entry.recipe && entry.recipeScale && entry.recipeScale !== 1"
-                  size="small"
-                  color="primary"
-                  variant="tonal"
-                  label
+                  v-if="entry.recipe && (entry.recipeScale ?? 1) !== 1"
                   class="ml-2"
+                  label
+                  size="small"
+                  color="secondary"
                 >
-                  {{ entry.recipeScale }}x
+                  {{ $n(entry.recipeScale ?? 1, { maximumFractionDigits: 2 }) }}x
                 </v-chip>
                 <v-btn class="ml-auto" size="small" variant="text" icon @click="namedPlanActions?.deleteEntry(entry.id)">
                   <v-icon>{{ $globals.icons.delete }}</v-icon>
