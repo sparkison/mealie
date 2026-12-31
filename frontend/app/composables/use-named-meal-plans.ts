@@ -10,7 +10,7 @@ export const useNamedMealPlans = () => {
 
   async function fetchAll() {
     loading.value = true;
-    const { data } = await api.namedMealPlans.getAll(1, -1, { orderBy: "name", orderDirection: "asc" });
+    const { data } = await api.namedMealPlans.getAll(1, -1, { orderBy: "created_at", orderDirection: "desc" });
     if (data) plans.value = data.items;
     loading.value = false;
   }

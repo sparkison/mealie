@@ -26,7 +26,6 @@
           v-model="newPlanName"
           :label="$t('meal-plan.custom-plan-name-label')"
           autofocus
-          @keydown.enter="onCreatePlan"
         />
       </v-card-text>
     </BaseDialog>
@@ -87,7 +86,6 @@
           v-model="renamePlanName"
           :label="$t('meal-plan.custom-plan-name-label')"
           autofocus
-          @keydown.enter="onRenamePlan"
         />
       </v-card-text>
     </BaseDialog>
@@ -248,40 +246,36 @@
           item-value="id"
           :label="$t('meal-plan.custom-plan')"
           clearable
+          variant="outlined"
           density="compact"
           hide-details
-          class="flex-grow-1"
-          style="min-width: 200px; max-width: 400px"
+          class="plan-select flex-grow-1"
         />
-        <v-btn
-          icon
-          variant="text"
-          size="small"
-          :title="$t('meal-plan.custom-plan-new')"
-          @click="newPlanDialog = true"
-        >
-          <v-icon>{{ $globals.icons.createAlt }}</v-icon>
-        </v-btn>
-        <v-btn
-          icon
-          variant="text"
-          size="small"
-          :disabled="!selectedPlanId"
-          :title="$t('meal-plan.custom-plan-rename')"
-          @click="onOpenRenamePlan"
-        >
-          <v-icon>{{ $globals.icons.edit }}</v-icon>
-        </v-btn>
-        <v-btn
-          icon
-          variant="text"
-          size="small"
-          :disabled="!selectedPlanId"
-          :title="$t('meal-plan.custom-plan-delete')"
-          @click="deletePlanDialog = true"
-        >
-          <v-icon>{{ $globals.icons.delete }}</v-icon>
-        </v-btn>
+        <BaseButtonGroup
+          class="d-flex"
+          :buttons="[
+            {
+              icon: $globals.icons.createAlt,
+              text: $t('meal-plan.custom-plan-new'),
+              event: 'new-plan',
+            },
+            {
+              icon: $globals.icons.edit,
+              text: $t('meal-plan.custom-plan-rename'),
+              event: 'rename-plan',
+              disabled: !selectedPlanId,
+            },
+            {
+              icon: $globals.icons.delete,
+              text: $t('meal-plan.custom-plan-delete'),
+              event: 'delete-plan',
+              disabled: !selectedPlanId,
+            },
+          ]"
+          @new-plan="newPlanDialog = true"
+          @rename-plan="onOpenRenamePlan"
+          @delete-plan="deletePlanDialog = true"
+        />
       </div>
 
       <!-- Mode toggle -->
@@ -310,7 +304,7 @@
         class="d-flex ms-auto"
         :buttons="[
           edit ? {
-            icon: $globals.icons.calendar,
+            icon: viewMode === 'named-plan' ? $globals.icons.tags : $globals.icons.calendar,
             text: $t('general.view'),
             event: 'view',
           } : {
@@ -699,10 +693,10 @@ watch(selectedPlanId, async (id) => {
   else planEntries.value = [];
 }, { immediate: true });
 
-// Auto-select the only plan when in named-plan mode with exactly one option
-watch([() => viewMode.value, namedPlans], ([mode]) => {
-  if (mode === "named-plan" && !selectedPlanId.value && namedPlans.value.length === 1) {
-    selectedPlanId.value = namedPlans.value[0]!.id;
+// Plans are listed newest first. Open the newest one unless the selected plan still exists
+watch([viewMode, namedPlans], ([mode, plans]) => {
+  if (mode === "named-plan" && plans.length && !plans.some(({ id }) => id === selectedPlanId.value)) {
+    selectedPlanId.value = plans[0]!.id;
   }
 });
 
@@ -731,7 +725,7 @@ async function onRenamePlan() {
 async function onDeletePlan() {
   if (!selectedPlanId.value) return;
   await deletePlan(selectedPlanId.value);
-  selectedPlanId.value = null;
+  selectedPlanId.value = namedPlans.value[0]?.id ?? null;
   deletePlanDialog.value = false;
 }
 
@@ -823,6 +817,11 @@ async function addAllToCustomPlan() {
 /* the arrows stay beside the range on narrow screens, and a long range wraps inside its button instead */
 .range-nav {
   min-width: 0;
+}
+
+.plan-select {
+  min-width: 140px;
+  max-width: 400px;
 }
 
 .range-button {
