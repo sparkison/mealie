@@ -4,6 +4,7 @@ This fork tracks upstream [`mealie-recipes/mealie`](https://github.com/mealie-re
 
 - **Custom meal plans**: named, undated plans that can be applied to a week
 - **Servings saved back** to the meal plan or custom plan entry a recipe was opened from
+- **Samsung Family Hub support**: `frontend/modules/legacy-browser-polyfills.ts` adds the array methods that browsers on Chromium 108 don't have. Without them the page is blank. Upstream won't support these browsers ([#9178](https://github.com/mealie-recipes/mealie/issues/9178))
 
 Meal plan servings scale and on-the-fly shopping lists were upstreamed in [#8701](https://github.com/mealie-recipes/mealie/pull/8701). The fork's favorites filter on the recipe explorer was dropped in favour of upstream's own ([#9329](https://github.com/mealie-recipes/mealie/pull/9329)).
 
